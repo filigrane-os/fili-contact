@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.1
+
+- Person editor: the note scrolls like every other view (kinetic scroll, scroll bar of the kit).
+
 ## 0.1.0
 
 First version: the address book of Filigrane.
