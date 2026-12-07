@@ -115,6 +115,7 @@ FiliDialog {
                     clip: true
                     contentHeight: noteArea.implicitHeight
                     boundsBehavior: Flickable.StopAtBounds
+                    KineticScroll {}
                     TextArea {
                         id: noteArea
                         width: noteFlick.width
@@ -127,6 +128,7 @@ FiliDialog {
                         background: null
                     }
                 }
+                FiliScrollBar { flick: noteFlick; anchors { top: noteFlick.top; bottom: noteFlick.bottom; right: parent.right } }
             }
         }
         Text {
