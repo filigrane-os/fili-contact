@@ -279,7 +279,7 @@ checksum = "00d174d5400e5e8fd687ad1049e2f578285fa914201b1af7e8b112a4546bd826"
 
 [[package]]
 name = "fili-contact"
-version = "0.1.1"
+version = "0.2.0"
 dependencies = [
  "cxx",
  "cxx-qt",
@@ -294,8 +294,8 @@ dependencies = [
 
 [[package]]
 name = "fili-ui"
-version = "0.24.0"
-source = "git+https://github.com/filigrane-os/fili-ui?tag=v0.24.0#f71108d31d44165abcfade2e0ecb9ffc4af399ad"
+version = "0.27.0"
+source = "git+https://github.com/filigrane-os/fili-ui?tag=v0.27.0#e1c1c2d5476ab6746063c07314d95e75cf05cf02"
 dependencies = [
  "cxx",
  "cxx-qt",

@@ -95,6 +95,25 @@ pub mod qobject {
         #[qinvokable]
         #[cxx_name = "reportProblem"]
         fn report_problem(self: &Fili, text: &QString) -> QString;
+        // The Share sheet of the kit (docs/host-contract.md): `fili_ui::share` runs `fili-share`
+        #[qinvokable]
+        #[cxx_name = "shareAvailable"]
+        fn share_available(self: &Fili) -> bool;
+        #[qinvokable]
+        #[cxx_name = "shareProtocols"]
+        fn share_protocols(self: Pin<&mut Fili>);
+        #[qsignal]
+        #[cxx_name = "shareProtocolsReady"]
+        fn share_protocols_ready(self: Pin<&mut Fili>, json: &QString);
+        #[qinvokable]
+        #[cxx_name = "sharePeers"]
+        fn share_peers(self: Pin<&mut Fili>, proto: &QString, tag: &QString);
+        #[qsignal]
+        #[cxx_name = "sharePeersReady"]
+        fn share_peers_ready(self: Pin<&mut Fili>, proto: &QString, tag: &QString, json: &QString);
+        #[qinvokable]
+        #[cxx_name = "shareSend"]
+        fn share_send(self: &Fili, proto: &QString, id: &QString, name: &QString, paths: &QString);
         // Opens the options file in the default editor (written with its comments the first time)
         #[qinvokable]
         #[cxx_name = "openSettings"]
@@ -175,6 +194,10 @@ pub mod qobject {
         #[qinvokable]
         #[cxx_name = "importFile"]
         fn import_file(self: Pin<&mut Book>, path: &QString) -> i32;
+        // The cards as a .vcf file for the Share sheet: its path, empty on failure
+        #[qinvokable]
+        #[cxx_name = "shareFile"]
+        fn share_file(self: Pin<&mut Book>, uids: &QString) -> QString;
         // These people (JSON list of uids, all when empty) as a vCard file
         #[qinvokable]
         #[cxx_name = "exportCards"]
@@ -461,6 +484,33 @@ impl qobject::Fili {
             said
         };
         QString::from(&crate::logs::incident("manual", &message, true).unwrap_or_default())
+    }
+
+    pub fn share_available(&self) -> bool {
+        fili_ui::share::available()
+    }
+
+    pub fn share_protocols(self: Pin<&mut Self>) {
+        let qt = self.qt_thread();
+        std::thread::spawn(move || {
+            let json = fili_ui::share::protocols();
+            let _ = qt.queue(move |mut f| f.as_mut().share_protocols_ready(&QString::from(&json)));
+        });
+    }
+
+    pub fn share_peers(self: Pin<&mut Self>, proto: &QString, tag: &QString) {
+        let (proto, tag) = (proto.to_string(), tag.to_string());
+        let qt = self.qt_thread();
+        std::thread::spawn(move || {
+            let json = fili_ui::share::peers(&proto);
+            let _ = qt.queue(move |mut f| {
+                f.as_mut().share_peers_ready(&QString::from(&proto), &QString::from(&tag), &QString::from(&json))
+            });
+        });
+    }
+
+    pub fn share_send(&self, proto: &QString, id: &QString, name: &QString, paths: &QString) {
+        fili_ui::share::send(&proto.to_string(), &id.to_string(), &name.to_string(), &paths.to_string());
     }
 
     pub fn open_settings(&self) {
@@ -867,6 +917,33 @@ impl qobject::Book {
                 -1
             }
         }
+    }
+
+    pub fn share_file(self: Pin<&mut Self>, uids: &QString) -> QString {
+        let want = Self::uids_of(uids);
+        let chosen: Vec<Card> = self
+            .cards
+            .iter()
+            .filter(|c| want.contains(&c.uid))
+            .cloned()
+            .collect();
+        let title = match chosen.as_slice() {
+            [one] => one.name.clone(),
+            _ => i18n::tr("Contacts").to_string(),
+        };
+        let made = if chosen.is_empty() {
+            None
+        } else {
+            fili_ui::share::draft("fili-contact", &title, "vcf", &edit::export(&chosen)).ok()
+        };
+        if let Some(file) = made {
+            return QString::from(&file.to_string_lossy().into_owned());
+        }
+        let mut me = self;
+        me.as_mut().rust_mut().failed = true;
+        me.as_mut().rust_mut().message = QString::from(&i18n::tr("Could not write the file").to_string());
+        me.as_mut().changed();
+        QString::default()
     }
 
     pub fn export_cards(self: Pin<&mut Self>, uids: &QString, path: &QString) -> bool {
