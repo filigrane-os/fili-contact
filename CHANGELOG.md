@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.0
+
+- Share…: send one or several people as a vCard file to an application (Facteur, Conversations), by Bluetooth or LocalSend.
+
 ## 0.1.1
 
 - Person editor: the note scrolls like every other view (kinetic scroll, scroll bar of the kit).

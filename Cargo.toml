@@ -1,6 +1,6 @@
 [package]
 name = "fili-contact"
-version = "0.1.1"
+version = "0.2.0"
 edition = "2024"
 description = "Rolodex (fili-contact): the address book of Filigrane, one card per person gathered from the applications"
 license = "GPL-3.0-or-later"
