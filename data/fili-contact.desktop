@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Rolodex
+GenericName=Address book
+GenericName[fr]=Carnet d'adresses
+Comment=The people you know, from every application, one card per person
+Comment[fr]=Les personnes que vous connaissez, de toutes vos applications, une fiche par personne
+Exec=fili-contact
+Icon=fili-contact
+Keywords=rolodex;contacts;address book;people;phone;email;carnet;adresses;personnes;téléphone;
+Categories=Office;ContactManagement;
+Terminal=false

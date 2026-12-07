@@ -1,0 +1,235 @@
+{
+ "name": "Rolodex",
+ "app": [
+  {
+   "label": "About Rolodex",
+   "exec": "fili-contact ctl --pid %pid action about"
+  },
+  {
+   "label": "Settings\u2026",
+   "exec": "fili-contact ctl --pid %pid action settings"
+  }
+ ],
+ "window": [
+  {
+   "label": "Window Actions\u2026",
+   "exec": "fili-contact ctl --pid %pid action window-actions",
+   "keys": "Ctrl+Shift+W"
+  },
+  {
+   "label": "Show Window Buttons",
+   "exec": "fili-contact ctl --pid %pid action toggle-window-buttons"
+  },
+  {
+   "label": "Show Header",
+   "exec": "fili-contact ctl --pid %pid action toggle-header"
+  },
+  {
+   "label": "Show Status Bar",
+   "exec": "fili-contact ctl --pid %pid action toggle-footer"
+  }
+ ],
+ "menus": [
+  {
+   "label": "File",
+   "children": [
+    {
+     "label": "New Person\u2026",
+     "exec": "fili-contact ctl --pid %pid action new-person",
+     "keys": "Ctrl+N"
+    },
+    {
+     "sep": true
+    },
+    {
+     "label": "Import vCard\u2026",
+     "exec": "fili-contact ctl --pid %pid action import-vcard",
+     "keys": "Ctrl+O"
+    },
+    {
+     "label": "Export vCard\u2026",
+     "exec": "fili-contact ctl --pid %pid action export-vcard",
+     "keys": "Ctrl+S"
+    },
+    {
+     "label": "Show Birthdays in Agenda",
+     "exec": "fili-contact ctl --pid %pid action birthdays-in-agenda"
+    },
+    {
+     "sep": true
+    },
+    {
+     "label": "Add CardDAV Account\u2026",
+     "exec": "fili-contact ctl --pid %pid action add-account"
+    },
+    {
+     "label": "Read the Applications Again",
+     "exec": "fili-contact ctl --pid %pid action refresh",
+     "keys": "Ctrl+R"
+    },
+    {
+     "sep": true
+    },
+    {
+     "label": "Close",
+     "exec": "fili-contact ctl --pid %pid action close",
+     "keys": "Ctrl+W"
+    }
+   ]
+  },
+  {
+   "label": "Edit",
+   "children": [
+    {
+     "label": "Undo Merge",
+     "exec": "fili-contact ctl --pid %pid action undo-merge",
+     "keys": "Ctrl+Z"
+    },
+    {
+     "sep": true
+    },
+    {
+     "label": "Copy Card",
+     "exec": "fili-contact ctl --pid %pid action copy",
+     "keys": "Ctrl+C"
+    },
+    {
+     "label": "Copy Address",
+     "exec": "fili-contact ctl --pid %pid action copy-email"
+    },
+    {
+     "label": "Copy Number",
+     "exec": "fili-contact ctl --pid %pid action copy-phone"
+    },
+    {
+     "label": "Copy Selected Addresses",
+     "exec": "fili-contact ctl --pid %pid action copy-selected"
+    },
+    {
+     "sep": true
+    },
+    {
+     "label": "Select All",
+     "exec": "fili-contact ctl --pid %pid action select-all",
+     "keys": "Ctrl+A"
+    },
+    {
+     "label": "Clear Selection",
+     "exec": "fili-contact ctl --pid %pid action clear-selection"
+    },
+    {
+     "sep": true
+    },
+    {
+     "label": "Search",
+     "exec": "fili-contact ctl --pid %pid action search",
+     "keys": "Ctrl+F"
+    }
+   ]
+  },
+  {
+   "label": "View",
+   "children": [
+    {
+     "label": "Fold Sidebar to Icons",
+     "exec": "fili-contact ctl --pid %pid action toggle-sidebar",
+     "keys": "Ctrl+B"
+    },
+    {
+     "label": "Everyone",
+     "exec": "fili-contact ctl --pid %pid action show-everyone",
+     "keys": "Ctrl+1"
+    },
+    {
+     "label": "Recent",
+     "exec": "fili-contact ctl --pid %pid action show-recent",
+     "keys": "Ctrl+2"
+    },
+    {
+     "label": "Possible Duplicates",
+     "exec": "fili-contact ctl --pid %pid action show-duplicates",
+     "keys": "Ctrl+3"
+    },
+    {
+     "sep": true
+    },
+    {
+     "label": "Debug Logs",
+     "exec": "fili-contact ctl --pid %pid action debug",
+     "keys": "Ctrl+Shift+L"
+    }
+   ]
+  },
+  {
+   "label": "Person",
+   "children": [
+    {
+     "label": "Edit\u2026",
+     "exec": "fili-contact ctl --pid %pid action edit-person",
+     "keys": "Ctrl+I"
+    },
+    {
+     "label": "Delete",
+     "exec": "fili-contact ctl --pid %pid action delete-person",
+     "keys": "Delete"
+    },
+    {
+     "sep": true
+    },
+    {
+     "label": "Write",
+     "exec": "fili-contact ctl --pid %pid action write",
+     "keys": "Ctrl+E"
+    },
+    {
+     "label": "Message",
+     "exec": "fili-contact ctl --pid %pid action message",
+     "keys": "Ctrl+M"
+    },
+    {
+     "sep": true
+    },
+    {
+     "label": "Next Person",
+     "exec": "fili-contact ctl --pid %pid action next-person",
+     "keys": "Down"
+    },
+    {
+     "label": "Previous Person",
+     "exec": "fili-contact ctl --pid %pid action previous-person",
+     "keys": "Up"
+    },
+    {
+     "sep": true
+    },
+    {
+     "label": "Merge Selected",
+     "exec": "fili-contact ctl --pid %pid action merge-selected",
+     "keys": "Ctrl+Alt+M"
+    },
+    {
+     "label": "Merge These People",
+     "exec": "fili-contact ctl --pid %pid action merge-suggestion",
+     "keys": "Return"
+    },
+    {
+     "label": "Not the Same Person",
+     "exec": "fili-contact ctl --pid %pid action not-same",
+     "keys": "Delete"
+    },
+    {
+     "label": "Write to Selected",
+     "exec": "fili-contact ctl --pid %pid action write-selected"
+    },
+    {
+     "label": "These Are Different People",
+     "exec": "fili-contact ctl --pid %pid action not-same-selected"
+    },
+    {
+     "label": "Delete Selected",
+     "exec": "fili-contact ctl --pid %pid action delete-selected"
+    }
+   ]
+  }
+ ]
+}

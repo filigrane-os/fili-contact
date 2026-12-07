@@ -1,0 +1,224 @@
+{
+  "v": 1,
+  "app_id": "fili-contact",
+  "name": "Rolodex",
+  "program": "fili-contact",
+  "ctl": "fili-contact ctl --pid %pid",
+  "commands": [
+    {
+      "verb": "action",
+      "args": "NAME [ARG]",
+      "summary": "Run a menu command of the window",
+      "reads": false
+    },
+    {
+      "verb": "state",
+      "summary": "JSON of the source, the search and the person shown",
+      "reads": true
+    },
+    {
+      "verb": "actions",
+      "summary": "JSON list of the action names and whether each can run now",
+      "reads": true
+    },
+    {
+      "verb": "show",
+      "args": "UID",
+      "summary": "Show the card of one person (fili-contact list --json gives the uids)",
+      "reads": false
+    }
+  ],
+  "actions": [
+    {
+      "name": "about",
+      "label": "About Rolodex"
+    },
+    {
+      "name": "settings",
+      "label": "Settings…"
+    },
+    {
+      "name": "refresh",
+      "label": "Read the Applications Again",
+      "keys": "Ctrl+R"
+    },
+    {
+      "name": "search",
+      "label": "Search",
+      "keys": "Ctrl+F",
+      "args": "[TEXT]"
+    },
+    {
+      "name": "toggle-sidebar",
+      "label": "Fold Sidebar to Icons",
+      "keys": "Ctrl+B"
+    },
+    {
+      "name": "show-everyone",
+      "label": "Everyone",
+      "keys": "Ctrl+1"
+    },
+    {
+      "name": "show-recent",
+      "label": "Recent",
+      "keys": "Ctrl+2"
+    },
+    {
+      "name": "show-duplicates",
+      "label": "Possible Duplicates",
+      "keys": "Ctrl+3"
+    },
+    {
+      "name": "write-selected",
+      "label": "Write to Selected"
+    },
+    {
+      "name": "copy-selected",
+      "label": "Copy Selected Addresses"
+    },
+    {
+      "name": "delete-selected",
+      "label": "Delete Selected"
+    },
+    {
+      "name": "not-same-selected",
+      "label": "These Are Different People"
+    },
+    {
+      "name": "clear-selection",
+      "label": "Clear Selection"
+    },
+    {
+      "name": "select-all",
+      "label": "Select All",
+      "keys": "Ctrl+A"
+    },
+    {
+      "name": "merge-selected",
+      "label": "Merge Selected",
+      "keys": "Ctrl+Alt+M"
+    },
+    {
+      "name": "merge-suggestion",
+      "label": "Merge These People",
+      "keys": "Return"
+    },
+    {
+      "name": "not-same",
+      "label": "Not the Same Person",
+      "keys": "Delete"
+    },
+    {
+      "name": "undo-merge",
+      "label": "Undo Merge",
+      "keys": "Ctrl+Z"
+    },
+    {
+      "name": "separate",
+      "args": "[ROW]"
+    },
+    {
+      "name": "new-person",
+      "label": "New Person…",
+      "keys": "Ctrl+N"
+    },
+    {
+      "name": "edit-person",
+      "label": "Edit…",
+      "keys": "Ctrl+I"
+    },
+    {
+      "name": "delete-person",
+      "label": "Delete",
+      "keys": "Delete"
+    },
+    {
+      "name": "birthdays-in-agenda",
+      "label": "Show Birthdays in Agenda"
+    },
+    {
+      "name": "add-account",
+      "label": "Add CardDAV Account…"
+    },
+    {
+      "name": "import-vcard",
+      "label": "Import vCard…",
+      "keys": "Ctrl+O"
+    },
+    {
+      "name": "export-vcard",
+      "label": "Export vCard…",
+      "keys": "Ctrl+S"
+    },
+    {
+      "name": "next-person",
+      "label": "Next Person",
+      "keys": "Down"
+    },
+    {
+      "name": "previous-person",
+      "label": "Previous Person",
+      "keys": "Up"
+    },
+    {
+      "name": "select",
+      "args": "UID"
+    },
+    {
+      "name": "write",
+      "label": "Write",
+      "keys": "Ctrl+E"
+    },
+    {
+      "name": "message",
+      "label": "Message",
+      "keys": "Ctrl+M"
+    },
+    {
+      "name": "copy",
+      "label": "Copy Card",
+      "keys": "Ctrl+C"
+    },
+    {
+      "name": "copy-email",
+      "label": "Copy Address"
+    },
+    {
+      "name": "copy-phone",
+      "label": "Copy Number"
+    },
+    {
+      "name": "toggle-header",
+      "label": "Show Header"
+    },
+    {
+      "name": "toggle-footer",
+      "label": "Show Status Bar"
+    },
+    {
+      "name": "attention"
+    },
+    {
+      "name": "attention-clear"
+    },
+    {
+      "name": "debug",
+      "label": "Debug Logs",
+      "keys": "Ctrl+Shift+L"
+    },
+    {
+      "name": "toggle-window-buttons",
+      "label": "Show Window Buttons"
+    },
+    {
+      "name": "window-actions",
+      "label": "Window Actions…",
+      "keys": "Ctrl+Shift+W"
+    },
+    {
+      "name": "close",
+      "label": "Close",
+      "keys": "Ctrl+W"
+    }
+  ]
+}

@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Rolodex (fili-contact), a rotary card file in the Filigrane colours: night cards on a slate rail, a veil card in front with a
+     sand silhouette of a person -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" width="96" height="96">
+  <title>Rolodex</title>
+  <!-- feet and rail -->
+  <path d="M18 86l8-14M78 86l-8-14" stroke="#3c4858" stroke-width="5" stroke-linecap="round"/>
+  <rect x="14" y="66" width="68" height="8" rx="4" fill="#5f7894" stroke="#3c4858" stroke-width="1.5"/>
+  <!-- cards behind, fanned -->
+  <rect x="20" y="16" width="56" height="40" rx="5" fill="#1c222b" stroke="#3c4858" stroke-width="1.5" transform="rotate(-8 48 60)"/>
+  <rect x="20" y="16" width="56" height="40" rx="5" fill="#232b36" stroke="#3c4858" stroke-width="1.5" transform="rotate(6 48 60)"/>
+  <!-- the card in front -->
+  <rect x="18" y="22" width="60" height="44" rx="6" fill="#9dbbd6" stroke="#3c4858" stroke-width="2"/>
+  <!-- slots of the rail -->
+  <path d="M38 66v-5M58 66v-5" stroke="#3c4858" stroke-width="3" stroke-linecap="round"/>
+  <!-- person -->
+  <circle cx="36" cy="38" r="6.5" fill="#d2bf92" stroke="#3c4858" stroke-width="1.2"/>
+  <path d="M25 56c1.5-7 6-10 11-10s9.5 3 11 10z" fill="#d2bf92" stroke="#3c4858" stroke-width="1.2" stroke-linejoin="round"/>
+  <!-- lines of the card -->
+  <path d="M52 36h16M52 44h12M52 52h14" stroke="#3c4858" stroke-width="2.5" stroke-linecap="round"/>
+</svg>
