@@ -186,5 +186,18 @@
   "Write": "Écrire",
   "Write to %1 People": "Écrire à %1 personnes",
   "yesterday": "hier",
-  "You selected these people": "Vous avez sélectionné ces personnes"
+  "You selected these people": "Vous avez sélectionné ces personnes",
+  "Share “%1”": "Partager « %1 »",
+  "Share %1 files": "Partager %1 fichiers",
+  "Open in %1": "Ouvrir dans %1",
+  "Send": "Envoyer",
+  "Searching…": "Recherche en cours…",
+  "Nothing to share with: fili-share is missing.": "Rien pour partager : fili-share est absent.",
+  "%1 opens with the selection.": "%1 s’ouvre avec la sélection.",
+  "Nothing to choose in %1 yet.": "Rien à choisir dans %1 pour l’instant.",
+  "No paired device. Pair one in the Bluetooth panel.": "Aucun appareil appairé. En appairer un dans le panneau Bluetooth.",
+  "No device found on this network. LocalSend must be open on the other device.": "Aucun appareil trouvé sur ce réseau. LocalSend doit être ouvert sur l'autre appareil.",
+  "No device found.": "Aucun appareil trouvé.",
+  "Share…": "Partager…",
+  "Contacts": "Contacts"
 }

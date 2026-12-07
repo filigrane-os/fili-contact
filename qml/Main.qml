@@ -223,6 +223,7 @@ ApplicationWindow {
         "birthdays-in-agenda": { on: () => true, run: () => book.subscribeBirthdays() },
         "add-account": { on: () => !editor.visible && !book.busy, run: () => accountDialog.start() },
         "import-vcard": { on: () => !editor.visible, run: () => importDialog.open() },
+        "share-vcard": { on: () => !editor.visible && (win.picked.length > 0 || win.current !== null) && Fili.shareAvailable(), run: () => win.shareCards() },
         "export-vcard": { on: () => !editor.visible, run: () => exportDialog.open() },
         "next-person": { on: () => win.people.length > 0, run: () => win.step(1) },
         "previous-person": { on: () => win.people.length > 0, run: () => win.step(-1) },
@@ -788,7 +789,15 @@ ApplicationWindow {
             defaultSuffix: "vcf"
             onAccepted: book.exportCards(JSON.stringify(win.picked.length > 0 ? win.picked : (win.current ? [win.current.uid] : [])), selectedFile.toString())
         }
+        FiliShareSheet { id: shareSheet }
         FiliTooltip { id: tooltip }
+    }
+
+    // The selection, or the person on screen, offered to the Share sheet as a vCard file
+    function shareCards() {
+        const file = book.shareFile(JSON.stringify(picked.length > 0 ? picked : [current.uid]));
+        if (file !== "")
+            shareSheet.open([file]);
     }
 
     // The entries of the menu of a selection of several people (right click on one of them)
@@ -798,6 +807,7 @@ ApplicationWindow {
             { id: "merge-selected", label: Fili.tr("Merge %1 People").replace("%1", n), hint: "Ctrl+Alt+M" },
             { id: "write-selected", label: Fili.tr("Write to %1 People").replace("%1", pickedPeople.filter(p => p.emails.length > 0).length), enabled: actions["write-selected"].on() },
             { id: "copy-selected", label: Fili.tr("Copy Addresses"), enabled: actions["copy-selected"].on() },
+            { id: "share-vcard", label: Fili.tr("Share…"), enabled: actions["share-vcard"].on() },
             { id: "export-vcard", label: Fili.tr("Export %1 Cards…").replace("%1", n), hint: "Ctrl+S" },
             { separator: true },
             { id: "not-same-selected", label: Fili.tr("These Are Different People") },
@@ -816,6 +826,7 @@ ApplicationWindow {
             { id: "edit-person", label: Fili.tr("Edit…"), hint: "Ctrl+I" },
             { id: "delete-person", label: Fili.tr("Delete"), hint: "Delete", danger: true },
             { separator: true },
+            { id: "share-vcard", label: Fili.tr("Share…"), enabled: actions["share-vcard"].on() },
             { id: "copy", label: Fili.tr("Copy Card"), hint: "Ctrl+C" },
             { id: "copy-email", label: Fili.tr("Copy Address"), enabled: actions["copy-email"].on() },
             { id: "copy-phone", label: Fili.tr("Copy Number"), enabled: actions["copy-phone"].on() }

@@ -146,6 +146,10 @@
       "keys": "Ctrl+O"
     },
     {
+      "name": "share-vcard",
+      "label": "Share…"
+    },
+    {
       "name": "export-vcard",
       "label": "Export vCard…",
       "keys": "Ctrl+S"

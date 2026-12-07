@@ -52,6 +52,10 @@
      "keys": "Ctrl+S"
     },
     {
+      "label": "Share…",
+      "exec": "fili-contact ctl --pid %pid action share-vcard"
+    },
+    {
      "label": "Show Birthdays in Agenda",
      "exec": "fili-contact ctl --pid %pid action birthdays-in-agenda"
     },
