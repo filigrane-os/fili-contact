@@ -1,5 +1,7 @@
 # Rolodex (fili-contact)
 
+<p align="center"><img src="docs/screenshot.png" alt="Rolodex: the address book and a contact card" width="820"></p>
+
 The address book of Filigrane: **one card per person**, gathered from the applications that know people (Facteur, Conversations…)
 without replacing their own books. Rust, cxx-qt, the `fili-ui` kit, the anatomy of every Filigrane window (header, sidebar,
 footer, menu in the fili-bar, `ctl` commands, Lia).
