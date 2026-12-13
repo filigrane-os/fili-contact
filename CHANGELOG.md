@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.2
+
+- Fixed: the line under the name ran out of the About card; it now wraps.
+- fili-ui kit 0.35.1.
+
 ## 0.2.1
 
 - The window follows the named themes (`[theme] base`): the theme is now read by the kit.

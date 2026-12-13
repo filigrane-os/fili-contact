@@ -504,13 +504,22 @@ impl qobject::Fili {
         std::thread::spawn(move || {
             let json = fili_ui::share::peers(&proto);
             let _ = qt.queue(move |mut f| {
-                f.as_mut().share_peers_ready(&QString::from(&proto), &QString::from(&tag), &QString::from(&json))
+                f.as_mut().share_peers_ready(
+                    &QString::from(&proto),
+                    &QString::from(&tag),
+                    &QString::from(&json),
+                )
             });
         });
     }
 
     pub fn share_send(&self, proto: &QString, id: &QString, name: &QString, paths: &QString) {
-        fili_ui::share::send(&proto.to_string(), &id.to_string(), &name.to_string(), &paths.to_string());
+        fili_ui::share::send(
+            &proto.to_string(),
+            &id.to_string(),
+            &name.to_string(),
+            &paths.to_string(),
+        );
     }
 
     pub fn open_settings(&self) {
@@ -941,7 +950,8 @@ impl qobject::Book {
         }
         let mut me = self;
         me.as_mut().rust_mut().failed = true;
-        me.as_mut().rust_mut().message = QString::from(&i18n::tr("Could not write the file").to_string());
+        me.as_mut().rust_mut().message =
+            QString::from(&i18n::tr("Could not write the file").to_string());
         me.as_mut().changed();
         QString::default()
     }
