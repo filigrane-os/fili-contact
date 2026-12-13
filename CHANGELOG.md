@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.1
+
+- The window follows the named themes (`[theme] base`): the theme is now read by the kit.
+
 ## 0.2.0
 
 - Share…: send one or several people as a vCard file to an application (Facteur, Conversations), by Bluetooth or LocalSend.
