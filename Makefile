@@ -56,7 +56,7 @@ uninstall:
 	rm -f $(DESTDIR)$(DATADIR)/applications/fili-contact.desktop
 	rm -f $(DESTDIR)$(DATADIR)/icons/hicolor/scalable/apps/fili-contact.svg
 	rm -rf $(DESTDIR)$(DATADIR)/licenses/fili-contact
-	rm -f $(DESTDIR)$(DATADIR)/filigrane/shell/ctl/fili-contact.json $(DESTDIR)$(DATADIR)/filigrane/shell/appmenu/fili-contact.json $(DESTDIR)$(DATADIR)/filigrane/shell/lia/fili-contact.md
+	rm -f $(DESTDIR)$(DATADIR)/filigrane/shell/ctl/fili-contact.json $(DESTDIR)$(DATADIR)/filigrane/shell/appmenu/fili-contact.json $(DESTDIR)$(DATADIR)/filigrane/shell/lia/fili-contact.md $(DESTDIR)$(DATADIR)/filigrane/shell/firewall/fili-contact.toml
 
 # Development. `make dev` builds without link-time optimisation (target/fast); `make run` starts that build with the QML read from the source folders (this one and ../fili-ui),
 # so after a change of a .qml file just run it again, no build. `make run ARGS=...`.

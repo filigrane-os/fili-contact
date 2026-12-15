@@ -1,0 +1,3 @@
+allow = "all"
+why = "Syncs your address books (CardDAV)."
+why_fr = "Synchronise vos carnets d'adresses (CardDAV)."
