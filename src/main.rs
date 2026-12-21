@@ -5,6 +5,9 @@
 use fili_ui as _;
 
 mod book;
+// The cxx-qt bridge: its generated glue is unsafe by nature (cxx-qt-build accepts no attribute on the bridge itself, hence
+// on the module); the hand-written code of the file has no unsafe block. The generated constructor returns a Box.
+#[allow(unsafe_code, clippy::unnecessary_box_returns)]
 mod bridge;
 mod carddav;
 mod cli;
@@ -19,6 +22,9 @@ mod theme;
 mod vcard;
 mod window;
 mod xml;
+// The FFI calls without a safe wrapper (libc, a Qt symbol): the only unsafe code outside the cxx-qt bridge
+#[allow(unsafe_code)]
+mod sys;
 
 use cxx_qt_lib::{QGuiApplication, QQmlApplicationEngine, QString, QUrl};
 
@@ -72,11 +78,7 @@ fn main() {
         std::env::var("FILI_QML_DIR").ok(),
         std::env::var("FILI_UI_QML").ok(),
     );
-    // SAFETY: nothing else runs yet (single thread, before the log and Qt start)
-    unsafe {
-        std::env::remove_var("FILI_QML_DIR");
-        std::env::remove_var("FILI_UI_QML");
-    }
+    take_out_of_env(&["FILI_QML_DIR", "FILI_UI_QML"]);
     // The log of the window (Debug panel, View > Debug Logs): ~/.local/state/filigrane/logs/fili-contact.log, panics and QML
     // errors become incidents (fili-incident)
     logs::init(
@@ -101,6 +103,16 @@ fn main() {
     }
     if let Some(app) = app.as_mut() {
         std::process::exit(app.exec());
+    }
+}
+
+/// Removes variables from the environment, so that the applications started from here do not see them.
+#[allow(unsafe_code)]
+fn take_out_of_env(keys: &[&str]) {
+    for key in keys {
+        // SAFETY: called from main before the log and Qt start, while the process has a single thread: nothing reads the
+        // environment at the same time
+        unsafe { std::env::remove_var(key) };
     }
 }
 
@@ -157,7 +169,7 @@ mod tests {
             else {
                 continue;
             };
-            let rust = rest.split('(').next().unwrap_or("");
+            let rust_name = rest.split('(').next().unwrap_or("");
             let mut attrs = Vec::new();
             let mut j = i;
             while j > 0 && lines[j - 1].starts_with("#[") {
@@ -170,14 +182,14 @@ mod tests {
             });
             let mut camel = String::new();
             let mut up = false;
-            for c in rust.chars() {
+            for c in rust_name.chars() {
                 if c == '_' {
-                    up = true
+                    up = true;
                 } else if up {
                     camel.extend(c.to_uppercase());
-                    up = false
+                    up = false;
                 } else {
-                    camel.push(c)
+                    camel.push(c);
                 }
             }
             let ok = attrs

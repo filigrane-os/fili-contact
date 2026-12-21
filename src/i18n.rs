@@ -98,7 +98,7 @@ fn parse(text: &str) -> HashMap<String, String> {
 }
 
 pub fn tr(s: &str) -> &str {
-    catalog().get(s).map(String::as_str).unwrap_or(s)
+    catalog().get(s).map_or(s, String::as_str)
 }
 
 // Translated text with %1, %2... replaced by the arguments

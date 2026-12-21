@@ -156,11 +156,13 @@ pub fn base64_decode(text: &str) -> Option<Vec<u8>> {
         .bytes()
         .filter(|b| !b.is_ascii_whitespace() && *b != b'=')
     {
-        let v = B64.iter().position(|x| *x == b)? as u32;
+        let v = u32::try_from(B64.iter().position(|x| *x == b)?).ok()?;
         acc = (acc << 6) | v;
         bits += 6;
         if bits >= 8 {
             bits -= 8;
+            // Only the 8 bits above `bits` are left in `acc` (masked below): the cast keeps all of them
+            #[allow(clippy::cast_possible_truncation)]
             out.push((acc >> bits) as u8);
             acc &= (1 << bits) - 1;
         }
@@ -180,7 +182,7 @@ fn clean_note(s: &str) -> String {
 /// A birthday as `YYYY-MM-DD` or `--MM-DD` (what the vCard of other books write as `19900131` is read too)
 pub fn birthday(s: &str) -> Option<String> {
     let s = s.trim();
-    let d = |a: &str| a.len() > 0 && a.bytes().all(|b| b.is_ascii_digit());
+    let d = |a: &str| !a.is_empty() && a.bytes().all(|b| b.is_ascii_digit());
     let (y, m, day) = if let Some(r) = s.strip_prefix("--") {
         let r = r.replace('-', "");
         (None, r.get(0..2)?.to_string(), r.get(2..4)?.to_string())
@@ -228,7 +230,7 @@ pub struct Card {
     pub address: String,
     pub birthday: String,
     pub note: String,
-    /// A picture: a file path, or while a foreign vCard is read the `data:` URI it carried (see edit::import)
+    /// A picture: a file path, or while a foreign vCard is read the `data:` URI it carried (see `edit::import`)
     pub photo: String,
     pub emails: Vec<String>,
     /// Phone keys (E.164 when known, see phone.rs)
@@ -314,10 +316,10 @@ pub fn write_with(card: &Card, rows: bool, embed: bool) -> String {
     if !card.birthday.is_empty() {
         line(format!(
             "BDAY:{}",
-            card.birthday
-                .strip_prefix("--")
-                .map(|r| format!("--{}", r.replace('-', "")))
-                .unwrap_or_else(|| card.birthday.replace('-', ""))
+            card.birthday.strip_prefix("--").map_or_else(
+                || card.birthday.replace('-', ""),
+                |r| format!("--{}", r.replace('-', ""))
+            )
         ));
     }
     if !card.note.is_empty() {
@@ -381,7 +383,7 @@ pub fn read(text: &str) -> Option<Card> {
                     .map(|p| p.trim().to_string())
                     .filter(|p| !p.is_empty())
                     .collect::<Vec<_>>()
-                    .join(", ")
+                    .join(", ");
             }
             "BDAY" => card.birthday = birthday(value).unwrap_or_default(),
             "NOTE" => card.note = clean_note(&unescape(value)),
@@ -458,7 +460,7 @@ mod tests {
                 name: "Ada".into(),
                 phones: vec!["+33612345678".into()],
                 open: "fili-im open 42".into(),
-                seen: 1795000000,
+                seen: 1_795_000_000,
                 ..Row::default()
             }],
         }

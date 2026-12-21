@@ -311,14 +311,16 @@ fn sig(c: &Card) -> Sig {
 }
 
 /// How alike two people are (0 = not at all) and why; `freq` is how many people carry each word
-fn score(a: &Sig, b: &Sig, freq: &BTreeMap<String, usize>) -> (u32, &'static str) {
+fn score(a: &Sig, b: &Sig, freq: &BTreeMap<&str, usize>) -> (u32, &'static str) {
     let rare = |s: &BTreeSet<String>| {
-        s.len() >= 2 || s.iter().all(|t| freq.get(t).copied().unwrap_or(0) <= 4)
+        s.len() >= 2
+            || s.iter()
+                .all(|t| freq.get(t.as_str()).copied().unwrap_or(0) <= 4)
     };
     if !a.name.is_empty() && a.name == b.name && rare(&a.name) {
         return (90, "Same name");
     }
-    if a.locals.iter().any(|l| *l == b.name) || b.locals.iter().any(|l| *l == a.name) {
+    if a.locals.contains(&b.name) || b.locals.contains(&a.name) {
         return (80, "The address looks like the name");
     }
     if a.locals.iter().any(|l| b.locals.contains(l)) {
@@ -338,12 +340,20 @@ fn score(a: &Sig, b: &Sig, freq: &BTreeMap<String, usize>) -> (u32, &'static str
 /// People who may be one person, in groups of two to six (a bigger group is too uncertain to propose), the surest first.
 /// Pairs the user refused (`apart`) are not proposed, nor are people who already are one card.
 pub fn suggestions(cards: &[Card], dec: &Decisions) -> Vec<Suggestion> {
+    // The root of the group of `i` (union-find)
+    fn root(p: &mut [usize], i: usize) -> usize {
+        let mut r = i;
+        while p[r] != r {
+            r = p[r];
+        }
+        r
+    }
     const MIN: u32 = 70;
     let sigs: Vec<Sig> = cards.iter().map(sig).collect();
-    let mut freq: BTreeMap<String, usize> = BTreeMap::new();
+    let mut freq: BTreeMap<&str, usize> = BTreeMap::new();
     for s in &sigs {
         for t in &s.name {
-            *freq.entry(t.clone()).or_default() += 1;
+            *freq.entry(t.as_str()).or_default() += 1;
         }
     }
     // Candidates share a word (of the name, or of an address); a word everybody has says nothing
@@ -376,13 +386,6 @@ pub fn suggestions(cards: &[Card], dec: &Decisions) -> Vec<Suggestion> {
     }
     // Pairs joined into groups
     let mut parent: Vec<usize> = (0..cards.len()).collect();
-    fn root(p: &mut [usize], i: usize) -> usize {
-        let mut r = i;
-        while p[r] != r {
-            r = p[r];
-        }
-        r
-    }
     for &(i, j) in pairs.keys() {
         let (a, b) = (root(&mut parent, i), root(&mut parent, j));
         if a != b {
@@ -471,8 +474,14 @@ mod tests {
             id: id.into(),
             source: "p".into(),
             name: name.into(),
-            emails: emails.iter().map(|s| s.to_string()).collect(),
-            phones: phones.iter().map(|s| s.to_string()).collect(),
+            emails: emails
+                .iter()
+                .map(std::string::ToString::to_string)
+                .collect(),
+            phones: phones
+                .iter()
+                .map(std::string::ToString::to_string)
+                .collect(),
             ..Row::default()
         }
     }

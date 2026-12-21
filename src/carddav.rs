@@ -10,6 +10,7 @@
 //   server (PUT, `If-None-Match` for a new one, `If-Match` for a change, DELETE when deleted here). The server wins a conflict
 //   (`412`): its version replaces the local one, which is kept in `dav/<account>/conflicts/` and reported, never hidden.
 // * What the user writes on top of a person that lives on a server (an addition to their card) stays on this computer.
+use std::fmt::Write as _;
 use std::{
     collections::BTreeMap,
     fs,
@@ -151,18 +152,19 @@ impl Curl {
             head.display()
         );
         if auth {
-            cfg += &format!(
-                "user = \"{}:{}\"\n",
+            let _ = writeln!(
+                cfg,
+                "user = \"{}:{}\"",
                 Self::quote(&self.user),
                 Self::quote(&self.password)
             );
         }
         for (k, v) in headers {
-            cfg += &format!("header = \"{}: {}\"\n", Self::quote(k), Self::quote(v));
+            let _ = writeln!(cfg, "header = \"{}: {}\"", Self::quote(k), Self::quote(v));
         }
         if let Some(b) = body {
             fs::write(&data, b).map_err(|e| e.to_string())?;
-            cfg += &format!("data-binary = \"@{}\"\n", data.display());
+            let _ = writeln!(cfg, "data-binary = \"@{}\"", data.display());
         }
         let mut child = Command::new("curl")
             .args(["--config", "-"])
@@ -411,10 +413,10 @@ fn last_segment(url: &str) -> String {
 /// The address books of an account, from the address the user gave: the server, the principal, the home of the address books,
 /// or one address book
 pub fn discover(t: &dyn Transport, start: &str) -> Result<Vec<Collection>, String> {
-    let start = start.trim();
-    let mut url = start.to_string();
     const FIRST: &str =
         "<d:resourcetype/><d:displayname/><d:current-user-principal/><c:addressbook-home-set/>";
+    let start = start.trim();
+    let mut url = start.to_string();
     let first = propfind(t, &url, "0", FIRST).or_else(|e| {
         // a bare server name: the well-known address of CardDAV (RFC 6764)
         if path_of(start) == "/" {
@@ -449,17 +451,16 @@ pub fn discover(t: &dyn Transport, start: &str) -> Result<Vec<Collection>, Strin
             .map(xml::text)
             .filter(|h| !h.is_empty())
     };
-    let home = match href_in(&first.body, "addressbook-home-set") {
-        Some(h) => join(&url, &h),
-        None => {
-            let principal = href_in(&first.body, "current-user-principal").ok_or_else(none)?;
-            url = join(&url, &principal);
-            let p = propfind(t, &url, "0", "<c:addressbook-home-set/>")?;
-            join(
-                &url,
-                &href_in(&p.body, "addressbook-home-set").ok_or_else(none)?,
-            )
-        }
+    let home = if let Some(h) = href_in(&first.body, "addressbook-home-set") {
+        join(&url, &h)
+    } else {
+        let principal = href_in(&first.body, "current-user-principal").ok_or_else(none)?;
+        url = join(&url, &principal);
+        let p = propfind(t, &url, "0", "<c:addressbook-home-set/>")?;
+        join(
+            &url,
+            &href_in(&p.body, "addressbook-home-set").ok_or_else(none)?,
+        )
     };
     let list = propfind(t, &home, "1", "<d:resourcetype/><d:displayname/>")?;
     let mut out = Vec::new();
@@ -673,7 +674,7 @@ fn to_push(store: &Path) -> Vec<(String, String)> {
         {
             let id = card.uid.clone();
             // The server gets the same UID: it is how the pulled copy is told from a person of the server
-            card.uid = id.clone();
+            card.uid.clone_from(&id);
             out.push((id, to_vcard3(&card)));
         }
     }
@@ -681,6 +682,7 @@ fn to_push(store: &Path) -> Vec<(String, String)> {
     out
 }
 
+#[allow(clippy::too_many_lines)] // one pass of the protocol, step by step: split, it would only scatter the state
 pub fn sync(t: &dyn Transport, store: &Path, account: &Account) -> Result<Stats, String> {
     let coll = with_slash(&account.collection);
     let dir = account_dir(store, &account.slug);
@@ -794,10 +796,10 @@ pub fn sync(t: &dyn Transport, store: &Path, account: &Account) -> Result<Stats,
         .map(|(h, _)| h.clone())
         .collect();
     for batch in changed.chunks(25) {
-        let hrefs: String = batch
-            .iter()
-            .map(|h| format!("<d:href>{}</d:href>", xml::escape(&path_of(h))))
-            .collect();
+        let hrefs: String = batch.iter().fold(String::new(), |mut s, h| {
+            let _ = write!(s, "<d:href>{}</d:href>", xml::escape(&path_of(h)));
+            s
+        });
         let body = format!(
             "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<c:addressbook-multiget xmlns:d=\"DAV:\" xmlns:c=\"urn:ietf:params:xml:ns:carddav\"><d:prop><d:getetag/><c:address-data/></d:prop>{hrefs}</c:addressbook-multiget>"
         );
@@ -999,7 +1001,8 @@ mod tests {
                         "<d:multistatus xmlns:d=\"DAV:\"><d:response><d:href>/book/</d:href></d:response>",
                     );
                     for (p, (e, _)) in self.files.borrow().iter() {
-                        out += &format!(
+                        let _ = write!(
+                            out,
                             "<d:response><d:href>{p}</d:href><d:propstat><d:prop><d:getetag>{e}</d:getetag></d:prop></d:propstat></d:response>"
                         );
                     }
@@ -1011,7 +1014,8 @@ mod tests {
                     );
                     for href in xml::elements(body.unwrap_or(""), "href") {
                         if let Some((e, t)) = self.files.borrow().get(&xml::text(href)) {
-                            out += &format!(
+                            let _ = write!(
+                                out,
                                 "<d:response><d:href>{href}</d:href><d:propstat><d:prop><d:getetag>{e}</d:getetag><c:address-data>{}</c:address-data></d:prop></d:propstat></d:response>",
                                 xml::escape(t)
                             );
@@ -1094,6 +1098,7 @@ mod tests {
     }
 
     #[test]
+    #[allow(clippy::too_many_lines)] // one scenario, step after step
     fn the_people_of_the_user_are_kept_on_the_server_and_follow_their_changes() {
         let (store, a) = setup("push");
         let server = Fake::default();
@@ -1128,7 +1133,7 @@ mod tests {
         let mut cards = book::load_from(&store);
         cards.extend(book::merge(
             vec![app],
-            &Default::default(),
+            &std::collections::HashMap::default(),
             "FR",
             &crate::dupes::Decisions::default(),
         ));

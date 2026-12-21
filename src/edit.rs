@@ -233,7 +233,7 @@ fn new_overlay() -> String {
     format!("overlay-{}", &book::new_uid()[..13])
 }
 
-/// A person the user made or imported (their own, not an addition to someone else): what a CardDAV account may keep for them
+/// A person the user made or imported (their own, not an addition to someone else): what a `CardDAV` account may keep for them
 pub fn is_theirs(row_id: &str) -> bool {
     row_id.starts_with("own-")
 }
@@ -281,24 +281,23 @@ pub fn edit(dir: &Path, uid: &str, d: &Details) -> Result<Vec<Card>, String> {
         .find(|c| c.uid == uid)
         .ok_or("no such person")?;
     dupes::snapshot(dir)?;
-    match card.rows.iter().find(|r| r.provider == PROVIDER) {
-        Some(own) => write_own(dir, &own.id, d)?,
-        None => {
-            let id = new_overlay();
-            write_own(dir, &id, d)?;
-            let mut dec = Decisions::load(dir);
-            let mut group: Vec<String> = card.rows.iter().map(Row::key).collect();
-            group.push(
-                Row {
-                    provider: PROVIDER.into(),
-                    id,
-                    ..Row::default()
-                }
-                .key(),
-            );
-            dec.same.push(group);
-            dec.save(dir).map_err(|e| e.to_string())?;
-        }
+    if let Some(own) = card.rows.iter().find(|r| r.provider == PROVIDER) {
+        write_own(dir, &own.id, d)?;
+    } else {
+        let id = new_overlay();
+        write_own(dir, &id, d)?;
+        let mut dec = Decisions::load(dir);
+        let mut group: Vec<String> = card.rows.iter().map(Row::key).collect();
+        group.push(
+            Row {
+                provider: PROVIDER.into(),
+                id,
+                ..Row::default()
+            }
+            .key(),
+        );
+        dec.same.push(group);
+        dec.save(dir).map_err(|e| e.to_string())?;
     }
     dupes::rebuild_from_store(dir)
 }
@@ -407,7 +406,10 @@ mod tests {
     fn details(name: &str, emails: &[&str]) -> Details {
         Details {
             name: name.into(),
-            emails: emails.iter().map(|s| s.to_string()).collect(),
+            emails: emails
+                .iter()
+                .map(std::string::ToString::to_string)
+                .collect(),
             ..Details::default()
         }
     }
@@ -464,7 +466,7 @@ mod tests {
             &d,
             &book::merge(
                 vec![app.clone()],
-                &Default::default(),
+                &std::collections::HashMap::default(),
                 "FR",
                 &Decisions::default(),
             ),
@@ -492,7 +494,7 @@ mod tests {
         // A refresh (the application's row again) keeps it
         let again = book::merge(
             vec![app.clone()].into_iter().chain(load_own(&d)).collect(),
-            &Default::default(),
+            &std::collections::HashMap::default(),
             "FR",
             &Decisions::load(&d),
         );
@@ -501,7 +503,7 @@ mod tests {
         assert!(delete(&d, &cards[0].uid).unwrap().is_empty());
         let after = book::merge(
             vec![app].into_iter().chain(load_own(&d)).collect(),
-            &Default::default(),
+            &std::collections::HashMap::default(),
             "FR",
             &Decisions::load(&d),
         );
