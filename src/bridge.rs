@@ -244,15 +244,12 @@ use crate::{book, dupes, edit, i18n, state, theme, vcard::Card, window};
 const ABOUT: &str = "Rolodex (fili-contact) is the address book of Filigrane: one card per person, gathered from the applications (Facteur, Conversations…). `card` is the person shown, `query` the search, `source` the list of the sidebar";
 
 fn read_light() -> bool {
-    std::fs::read_to_string(state::filigrane_dir().join("theme"))
-        .map(|t| t.trim() == "light")
-        .unwrap_or(false)
+    std::fs::read_to_string(state::filigrane_dir().join("theme")).is_ok_and(|t| t.trim() == "light")
 }
 
 fn read_accent() -> String {
     std::fs::read_to_string(state::filigrane_dir().join("accent"))
-        .map(|t| t.trim().to_string())
-        .unwrap_or_else(|_| "default".into())
+        .map_or_else(|_| "default".into(), |t| t.trim().to_string())
 }
 
 pub fn args() -> Vec<String> {
@@ -275,27 +272,12 @@ fn program_exists(name: &str) -> bool {
 fn watch_dir(dir: PathBuf, then: impl Fn() -> bool + Send + 'static) {
     std::thread::spawn(move || {
         let _ = std::fs::create_dir_all(&dir);
-        let Ok(c) = std::ffi::CString::new(dir.as_os_str().as_encoded_bytes()) else {
+        let mask = libc::IN_CLOSE_WRITE | libc::IN_MOVED_TO | libc::IN_CREATE;
+        let Some(mut events) = crate::sys::inotify(&dir, mask) else {
             return;
         };
-        let fd = unsafe { libc::inotify_init1(libc::IN_CLOEXEC) };
-        if fd < 0
-            || unsafe {
-                libc::inotify_add_watch(
-                    fd,
-                    c.as_ptr(),
-                    libc::IN_CLOSE_WRITE | libc::IN_MOVED_TO | libc::IN_CREATE,
-                )
-            } < 0
-        {
-            return;
-        }
         let mut buf = [0u8; 4096];
-        loop {
-            if unsafe { libc::read(fd, buf.as_mut_ptr().cast(), buf.len()) } <= 0 || !then() {
-                return;
-            }
-        }
+        while matches!(std::io::Read::read(&mut events, &mut buf), Ok(n) if n > 0) && then() {}
     });
 }
 
@@ -358,12 +340,14 @@ impl cxx_qt::Initialize for qobject::Fili {
         crate::ctl::serve(move |id, verb, arg| {
             let _ = qt.queue(move |mut f| {
                 f.as_mut()
-                    .command(id, &QString::from(&verb), &QString::from(&arg))
+                    .command(id, &QString::from(&verb), &QString::from(&arg));
             });
         });
     }
 }
 
+// QML invokables: cxx-qt exposes them as methods of the object, used or not
+#[expect(clippy::unused_self)]
 impl qobject::Fili {
     pub fn reply(&self, id: i32, answer: &QString) {
         crate::ctl::reply(id, &answer.to_string());
@@ -450,7 +434,7 @@ impl qobject::Fili {
     }
 
     pub fn logs(&self, since: i32) -> QString {
-        let (seq, entries) = crate::logs::since(since.max(0) as u64);
+        let (seq, entries) = crate::logs::since(u64::from(since.max(0).unsigned_abs()));
         QString::from(&serde_json::json!({ "seq": seq, "entries": entries }).to_string())
     }
 
@@ -508,7 +492,7 @@ impl qobject::Fili {
                     &QString::from(&proto),
                     &QString::from(&tag),
                     &QString::from(&json),
-                )
+                );
             });
         });
     }
@@ -610,8 +594,7 @@ impl cxx_qt::Initialize for qobject::Book {
 fn now() -> i64 {
     std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
-        .map(|d| d.as_secs() as i64)
-        .unwrap_or(0)
+        .map_or(0, |d| i64::try_from(d.as_secs()).unwrap_or(i64::MAX))
 }
 
 /// The people of a view, as JSON
@@ -638,6 +621,8 @@ pub fn view_json(
         .to_string()
 }
 
+// QML invokables: cxx-qt exposes them as methods of the object, used or not
+#[expect(clippy::unused_self)]
 impl qobject::Book {
     fn set_cards(mut self: Pin<&mut Self>, cards: Vec<Card>) {
         let providers = book::providers();
@@ -651,7 +636,7 @@ impl qobject::Book {
             serde_json::json!({"id": "recent", "label": i18n::tr("Recent"), "count": recent}),
         );
         let mut r = self.as_mut().rust_mut();
-        r.total = cards.len() as i32;
+        r.total = i32::try_from(cards.len()).unwrap_or(i32::MAX);
         r.sources = QString::from(&serde_json::Value::Array(sources).to_string());
         let dir = book::store_dir();
         let list = dupes::suggestions(&cards, &dupes::Decisions::load(&dir));
@@ -740,7 +725,7 @@ impl qobject::Book {
         let qt = self.qt_thread();
         std::thread::spawn(move || match book::fetch_pictures() {
             Ok(n) if n > 0 => {
-                let _ = qt.queue(|b| b.load());
+                let _ = qt.queue(qobject::Book::load);
             }
             Ok(_) => {}
             Err(e) => log::warn!("pictures: {e}"),
@@ -915,7 +900,7 @@ impl qobject::Book {
             Ok((n, cards)) => {
                 let said = i18n::trf("%1 people imported: Ctrl+Z takes it back", &[&n]);
                 self.as_mut().decided(Ok(cards), &said);
-                n as i32
+                i32::try_from(n).unwrap_or(i32::MAX)
             }
             Err(e) => {
                 log::warn!("import: {e}");
@@ -1009,7 +994,7 @@ impl qobject::Book {
             .iter()
             .find(|c| c.uid == uid)
             .map(|c| book::detail(c, &self.providers));
-        QString::from(&v.map(|v| v.to_string()).unwrap_or_else(|| "null".into()))
+        QString::from(&v.map_or_else(|| "null".into(), |v| v.to_string()))
     }
 
     pub fn open_row(&self, uid: &QString, index: i32) -> bool {
@@ -1017,7 +1002,7 @@ impl qobject::Book {
         self.cards
             .iter()
             .find(|c| c.uid == uid)
-            .is_some_and(|c| book::open_row(c, index.max(0) as usize))
+            .is_some_and(|c| book::open_row(c, usize::try_from(index).unwrap_or(0)))
     }
 
     pub fn write(&self, address: &QString) {

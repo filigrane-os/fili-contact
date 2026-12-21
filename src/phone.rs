@@ -30,7 +30,7 @@ fn region(territory: &str) -> Option<(&'static str, bool)> {
     })
 }
 
-/// The territory of the user (two capital letters), from FILI_PHONE_REGION or the locale
+/// The territory of the user (two capital letters), from `FILI_PHONE_REGION` or the locale
 pub fn user_territory() -> String {
     if let Ok(r) = std::env::var("FILI_PHONE_REGION")
         && !r.is_empty()

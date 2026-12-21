@@ -1,6 +1,7 @@
 // The command line of Rolodex, for scripts, the other applications and Lia (docs/api.md of Filigrane, "Contacts"). It reads
 // the store and never starts Qt; `refresh` runs the providers.
 use serde_json::{Value, json};
+use std::fmt::Write as _;
 
 use crate::{book, carddav, dupes, edit, phone};
 
@@ -105,13 +106,13 @@ fn print_json(v: &Value) {
 fn card_text(c: &Value) -> String {
     let mut out = c["name"].as_str().unwrap_or("").to_string();
     if let Some(o) = c["org"].as_str().filter(|o| !o.is_empty()) {
-        out.push_str(&format!(" ({o})"));
+        let _ = write!(out, " ({o})");
     }
     for e in c["emails"].as_array().into_iter().flatten() {
-        out.push_str(&format!("\n  {}", e.as_str().unwrap_or("")));
+        let _ = write!(out, "\n  {}", e.as_str().unwrap_or(""));
     }
     for p in c["phones"].as_array().into_iter().flatten() {
-        out.push_str(&format!("\n  {}", phone::display(p.as_str().unwrap_or(""))));
+        let _ = write!(out, "\n  {}", phone::display(p.as_str().unwrap_or("")));
     }
     let from: Vec<&str> = c["sources"]
         .as_array()
@@ -120,15 +121,16 @@ fn card_text(c: &Value) -> String {
         .filter_map(|s| s["label"].as_str())
         .collect();
     if !from.is_empty() {
-        out.push_str(&format!("\n  from {}", from.join(", ")));
+        let _ = write!(out, "\n  from {}", from.join(", "));
     }
     out
 }
 
 /// Runs a command; the exit code
+#[allow(clippy::too_many_lines)] // one arm per command, each short
 pub fn run(args: &[String]) -> i32 {
     // `fili-contact list | head`: a closed pipe ends the program quietly instead of a panic of println!
-    unsafe { libc::signal(libc::SIGPIPE, libc::SIG_DFL) };
+    crate::sys::default_sigpipe();
     let (cmd, rest) = (args[0].as_str(), &args[1..]);
     let a = match parse(rest) {
         Ok(a) => a,
@@ -290,9 +292,7 @@ pub fn run(args: &[String]) -> i32 {
                     (hits.len() == 1).then(|| hits[0])
                 })
             };
-            let v = found
-                .map(|c| book::detail(c, &providers))
-                .unwrap_or(Value::Null);
+            let v = found.map_or(Value::Null, |c| book::detail(c, &providers));
             if a.json {
                 print_json(&v);
                 return 0;
@@ -338,6 +338,7 @@ pub fn run(args: &[String]) -> i32 {
 }
 
 /// The commands that write: add, edit, rm, import, export
+#[allow(clippy::too_many_lines)] // one arm per command, each short
 fn write_command(cmd: &str, a: &Args, providers: &[book::Provider]) -> i32 {
     let dir = book::store_dir();
     let done = |r: Result<Vec<crate::vcard::Card>, String>| match r {
@@ -380,7 +381,7 @@ fn write_command(cmd: &str, a: &Args, providers: &[book::Provider]) -> i32 {
         "add" => {
             let mut d = edit::Details::default();
             if let Some(name) = a.words.first() {
-                d.name = name.clone();
+                d.name.clone_from(name);
             }
             done(edit::create(&dir, &flags(d)))
         }
@@ -399,7 +400,7 @@ fn write_command(cmd: &str, a: &Args, providers: &[book::Provider]) -> i32 {
             }
             let mut base = edit::mine(card);
             if base.name.is_empty() {
-                base.name = card.name.clone();
+                base.name.clone_from(&card.name);
             }
             done(edit::edit(&dir, uid, &flags(base)))
         }
@@ -431,18 +432,17 @@ fn write_command(cmd: &str, a: &Args, providers: &[book::Provider]) -> i32 {
             };
             let text = edit::export(&cards.into_iter().cloned().collect::<Vec<_>>());
             let _ = providers;
-            match a.option("output") {
-                Some(f) => match std::fs::write(f, text) {
+            if let Some(f) = a.option("output") {
+                match std::fs::write(f, text) {
                     Ok(()) => 0,
                     Err(e) => {
                         eprintln!("fili-contact: {f}: {e}");
                         1
                     }
-                },
-                None => {
-                    print!("{text}");
-                    0
                 }
+            } else {
+                print!("{text}");
+                0
             }
         }
     }
@@ -505,19 +505,20 @@ fn account_command(a: &Args) -> i32 {
                 }
             }
         }
-        Some("rm") => match a.words.get(1) {
-            Some(slug) => match carddav::remove_account(&store, slug) {
-                Ok(()) => 0,
-                Err(e) => {
-                    eprintln!("fili-contact: {e}");
-                    1
+        Some("rm") => {
+            if let Some(slug) = a.words.get(1) {
+                match carddav::remove_account(&store, slug) {
+                    Ok(()) => 0,
+                    Err(e) => {
+                        eprintln!("fili-contact: {e}");
+                        1
+                    }
                 }
-            },
-            None => {
+            } else {
                 eprintln!("{USAGE}");
                 2
             }
-        },
+        }
         Some("sync") => {
             let mut code = 0;
             for (name, r) in carddav::sync_all(&store) {

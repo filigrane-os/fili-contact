@@ -1,6 +1,7 @@
 // The address book: the providers of the applications (docs/api.md of Filigrane, "Contacts"), the merge of their rows into
 // one card per person, and the store (~/.local/share/filigrane/contacts/<uid>.vcf, one vCard per person). No daemon: a
 // refresh runs the providers and rewrites the cards that changed; the window and the command line read the files.
+use std::fmt::Write as _;
 use std::{
     collections::{BTreeMap, BTreeSet, HashMap},
     io::Read,
@@ -30,17 +31,18 @@ fn xdg(var: &str, default: &str) -> PathBuf {
     std::env::var(var)
         .ok()
         .filter(|v| !v.is_empty())
-        .map(PathBuf::from)
-        .unwrap_or_else(|| home().join(default))
+        .map_or_else(|| home().join(default), PathBuf::from)
 }
 
-/// The folder of the cards: FILI_CONTACTS_DIR (tests), else ~/.local/share/filigrane/contacts
+/// The folder of the cards: `FILI_CONTACTS_DIR` (tests), else ~/.local/share/filigrane/contacts
 pub fn store_dir() -> PathBuf {
     std::env::var("FILI_CONTACTS_DIR")
         .ok()
         .filter(|v| !v.is_empty())
-        .map(PathBuf::from)
-        .unwrap_or_else(|| xdg("XDG_DATA_HOME", ".local/share").join("filigrane/contacts"))
+        .map_or_else(
+            || xdg("XDG_DATA_HOME", ".local/share").join("filigrane/contacts"),
+            PathBuf::from,
+        )
 }
 
 // ---- Providers ----------------------------------------------------------------------------------------------------
@@ -56,7 +58,7 @@ pub struct Provider {
 }
 
 /// The folders of the provider files, the user's first: ~/.config/filigrane/contacts, then the `contacts` folder of each
-/// shell folder (FILI_SHELL_DIRS, colon separated, else /usr/share/filigrane/shell and ~/.local/share/filigrane/shell)
+/// shell folder (`FILI_SHELL_DIRS`, colon separated, else /usr/share/filigrane/shell and ~/.local/share/filigrane/shell)
 fn provider_dirs() -> Vec<PathBuf> {
     let mut dirs = vec![xdg("XDG_CONFIG_HOME", ".config").join("filigrane/contacts")];
     let shell = std::env::var("FILI_SHELL_DIRS")
@@ -282,7 +284,10 @@ pub fn new_uid() -> String {
     }
     b[6] = (b[6] & 0x0f) | 0x40;
     b[8] = (b[8] & 0x3f) | 0x80;
-    let h: String = b.iter().map(|x| format!("{x:02x}")).collect();
+    let h = b.iter().fold(String::with_capacity(32), |mut s, x| {
+        let _ = write!(s, "{x:02x}");
+        s
+    });
     format!(
         "{}-{}-{}-{}-{}",
         &h[..8],
@@ -298,10 +303,7 @@ pub fn new_uid() -> String {
 pub fn automated(email: &str) -> bool {
     let email = email.to_lowercase();
     let (local, domain) = email.split_once('@').unwrap_or((email.as_str(), ""));
-    let squashed: String = local
-        .chars()
-        .filter(|c| c.is_ascii_alphanumeric())
-        .collect();
+    let squashed: String = local.chars().filter(char::is_ascii_alphanumeric).collect();
     // A reply address made for one message ("reply-fec8157273…", "bounces+12345…"): long, with many digits
     let digits = local.chars().filter(char::is_ascii_digit).count();
     // The sending service: `noreply.github.com`, `reply.github.com`, `bounce.example.com`
@@ -345,6 +347,7 @@ fn a_person(r: &Row) -> bool {
 
 /// The rows merged into cards: rows that share an address or a number are one person. A card keeps the uid most of its rows
 /// had before (`old`: row key -> uid), so that a refresh does not change who is who; a new person gets a new uid.
+#[allow(clippy::too_many_lines)] // one pass: group the rows, then build each card from its group
 pub fn merge(
     rows: Vec<Row>,
     old: &HashMap<String, String>,
@@ -392,8 +395,10 @@ pub fn merge(
     }
     let mut taken = BTreeSet::new();
     let mut cards = Vec::new();
+    // Each row belongs to one group: it is moved into its card, not copied
+    let mut slots: Vec<Option<Row>> = rows.into_iter().map(Some).collect();
     for members in groups.into_values() {
-        let group: Vec<&Row> = members.iter().map(|&i| &rows[i]).collect();
+        let group: Vec<&Row> = members.iter().filter_map(|&i| slots[i].as_ref()).collect();
         let mut emails: Vec<String> = Vec::new();
         let mut phones: Vec<String> = Vec::new();
         for r in &group {
@@ -419,12 +424,11 @@ pub fn merge(
         ranked.sort_by(|a, b| b.1.cmp(&a.1).then(a.0.cmp(b.0)));
         let uid = ranked
             .into_iter()
-            .map(|(u, _)| u.clone())
-            .find(|u| !taken.contains(u))
-            .unwrap_or_else(new_uid);
+            .find(|(u, _)| !taken.contains(*u))
+            .map_or_else(new_uid, |(u, _)| u.clone());
         taken.insert(uid.clone());
         // The user's own details come first, then the rows seen most recently
-        let mut by_trust: Vec<&Row> = group.clone();
+        let mut by_trust = group;
         by_trust.sort_by_key(|r| r.provider != crate::edit::PROVIDER);
         let first = |f: &dyn Fn(&Row) -> &str| -> String {
             by_trust
@@ -435,16 +439,23 @@ pub fn merge(
                 .to_string()
         };
         let org = first(&|r| &r.org);
-        let mut card_rows: Vec<Row> = group.iter().map(|r| (*r).clone()).collect();
+        let name = name_of(&by_trust, &emails, &phones);
+        let (address, birthday, note) = (
+            first(&|r| &r.address),
+            first(&|r| &r.birthday),
+            first(&|r| &r.note),
+        );
+        let photo = photo_of_rows(&by_trust);
+        let mut card_rows: Vec<Row> = members.iter().filter_map(|&i| slots[i].take()).collect();
         card_rows.sort_by(|a, b| b.seen.cmp(&a.seen).then(a.key().cmp(&b.key())));
         cards.push(Card {
             uid,
-            name: name_of(&by_trust, &emails, &phones),
+            name,
             org,
-            address: first(&|r| &r.address),
-            birthday: first(&|r| &r.birthday),
-            note: first(&|r| &r.note),
-            photo: photo_of_rows(&by_trust),
+            address,
+            birthday,
+            note,
+            photo,
             emails,
             phones,
             rows: card_rows,
@@ -574,7 +585,7 @@ fn is_leap(y: i64) -> bool {
 fn this_year() -> i64 {
     1970 + std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
-        .map_or(0, |d| d.as_secs() as i64)
+        .map_or(0, |d| i64::try_from(d.as_secs()).unwrap_or(i64::MAX))
         / 31_556_952
 }
 
@@ -840,13 +851,17 @@ pub fn fetch_pictures_in(cards: &mut [Card], budget: Duration) -> usize {
             let (queue, found) = (queue.clone(), found.clone());
             std::thread::spawn(move || {
                 while Instant::now() < end {
-                    let Some(cmd) = queue.lock().unwrap_or_else(|e| e.into_inner()).pop() else {
+                    let Some(cmd) = queue
+                        .lock()
+                        .unwrap_or_else(std::sync::PoisonError::into_inner)
+                        .pop()
+                    else {
                         break;
                     };
                     if let Some(p) = run_photo(&cmd) {
                         found
                             .lock()
-                            .unwrap_or_else(|e| e.into_inner())
+                            .unwrap_or_else(std::sync::PoisonError::into_inner)
                             .insert(cmd, p);
                     }
                 }
@@ -856,7 +871,9 @@ pub fn fetch_pictures_in(cards: &mut [Card], budget: Duration) -> usize {
     for w in workers {
         let _ = w.join();
     }
-    let found = found.lock().unwrap_or_else(|e| e.into_inner());
+    let found = found
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
     let mut n = 0;
     for r in cards.iter_mut().flat_map(|c| c.rows.iter_mut()) {
         if r.photo.is_empty()
@@ -905,16 +922,15 @@ pub fn source_label(source: &str, providers: &[Provider]) -> String {
         "signal" => "Signal".into(),
         "telegram" => "Telegram".into(),
         "carddav" => "CardDAV".into(),
-        s => providers
-            .iter()
-            .find(|p| p.id == s)
-            .map(|p| p.name.clone())
-            .unwrap_or_else(|| {
+        s => providers.iter().find(|p| p.id == s).map_or_else(
+            || {
                 let mut c = s.chars();
                 c.next()
                     .map(|f| f.to_uppercase().collect::<String>() + c.as_str())
                     .unwrap_or_default()
-            }),
+            },
+            |p| p.name.clone(),
+        ),
     }
 }
 
@@ -1130,7 +1146,9 @@ pub fn open_row(c: &Card, index: usize) -> bool {
         .is_ok()
 }
 
+// One test sets the phone region (std::env::set_var is unsafe)
 #[cfg(test)]
+#[allow(unsafe_code)]
 mod tests {
     use super::*;
 
@@ -1147,8 +1165,14 @@ mod tests {
             id: id.into(),
             source: provider.into(),
             name: name.into(),
-            emails: emails.iter().map(|s| s.to_string()).collect(),
-            phones: phones.iter().map(|s| s.to_string()).collect(),
+            emails: emails
+                .iter()
+                .map(std::string::ToString::to_string)
+                .collect(),
+            phones: phones
+                .iter()
+                .map(std::string::ToString::to_string)
+                .collect(),
             seen,
             ..Row::default()
         }
@@ -1178,7 +1202,7 @@ mod tests {
                 "Ada L.",
                 &[],
                 &["+33 6 12 34 56 78"],
-                1795000000,
+                1_795_000_000,
             ),
             row(
                 "whatsapp",
@@ -1214,7 +1238,7 @@ mod tests {
             ada.name, "Ada Lovelace",
             "the longest of the names on a tie"
         );
-        assert_eq!(ada.seen(), 1795000000);
+        assert_eq!(ada.seen(), 1_795_000_000);
         let bob = cards
             .iter()
             .find(|c| c.emails == vec!["bob@example.org"])
